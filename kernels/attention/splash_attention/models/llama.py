@@ -2,6 +2,7 @@ from ..sa_xla import _BaseSplashAttentionWrapper
 import torch.nn as nn
 import torch
 from ..sa_kernel import SplashAttentionConfig, splash_attention
+from ..._compat import resolve_cache, update_cache
 from typing import Optional, Tuple, Unpack
 from transformers.models.llama.modeling_llama import apply_rotary_pos_emb
 
@@ -23,10 +24,13 @@ class LlamaSplashAttention(_BaseSplashAttentionWrapper):
         hidden_states: torch.Tensor,
         position_embeddings: Tuple[torch.Tensor, torch.Tensor],
         attention_mask: Optional[torch.Tensor] = None,
+        cache: Optional["Cache"] = None,
+        past_key_values: Optional["Cache"] = None,
         past_key_value: Optional["Cache"] = None,
         cache_position: Optional[torch.LongTensor] = None,
         **kwargs
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+        cache = resolve_cache(cache, past_key_values, past_key_value)
         bsz, q_len, _ = hidden_states.size()
 
         # Compute Q, K, V
@@ -44,11 +48,9 @@ class LlamaSplashAttention(_BaseSplashAttentionWrapper):
         query_states, key_states = self.rotatry_func(query_states, key_states, cos, sin)
 
         # Handle KV cache
-        if past_key_value is not None:
-            cache_kwargs = {"sin": sin, "cos": cos, "cache_position": cache_position}
-            key_states, value_states = past_key_value.update(
-                key_states, value_states, self.layer_idx, cache_kwargs
-            )
+        key_states, value_states = update_cache(
+            cache, key_states, value_states, self.layer_idx, sin, cos, cache_position
+        )
 
         query_states = query_states.contiguous()
         key_states = key_states.contiguous()

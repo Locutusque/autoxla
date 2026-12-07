@@ -48,6 +48,9 @@ It extends the Hugging Face Transformers interface with TPU-aware features like 
 AutoXLA depends on **PyTorch/XLA** and **Transformers**.
 Ensure a TPU runtime is available before installation.
 
+AutoXLA targets **PyTorch 2.9 / PyTorch/XLA 2.9** and requires **Python 3.11 or 3.12**
+(the TPU runtime wheels used by PyTorch/XLA 2.9 are not published for Python 3.13+).
+
 ### Install from Source (Recommended)
 
 Installing from source ensures all TPU-specific dependencies, including PyTorch/XLA with the correct build links, are properly configured:
@@ -62,9 +65,9 @@ pip install -e .
 
 If you prefer to install from PyPI, you'll need to manually install PyTorch/XLA first:
 ```bash
-pip install torch~=2.8.0
-pip install torch_xla[tpu]~=2.8.0 --find-links=https://storage.googleapis.com/libtpu-releases/index.html --find-links=https://storage.googleapis.com/libtpu-wheels/index.html
-pip install torch_xla[pallas] --find-links=https://storage.googleapis.com/jax-releases/jax_nightly_releases.html --find-links=https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
+pip install torch~=2.9.0
+pip install torch_xla[tpu]~=2.9.0 --find-links=https://storage.googleapis.com/libtpu-releases/index.html --find-links=https://storage.googleapis.com/libtpu-wheels/index.html
+pip install torch_xla[pallas]~=2.9.0 --find-links=https://storage.googleapis.com/jax-releases/jax_nightly_releases.html --find-links=https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
 pip install autoxla
 ```
 
@@ -254,6 +257,27 @@ Apply the quantize → shard → FSDPv2 pipeline to an already-instantiated `nn.
 | `eager`               | Default PyTorch attention                          |
 | `xla_flash_attention` | Optimized fused attention kernel using XLA         |
 | `splash_attention`    | Sparse attention kernel configurable by block size |
+
+---
+
+## Running Tests
+
+The test suite runs on CPU, so no TPU is required: PyTorch/XLA uses 8 virtual CPU
+devices and the Pallas TPU kernels run in Pallas interpret mode. It covers loading,
+sharding, training steps, quantization, segmentation models, the attention wrappers
+(checked against Hugging Face eager attention) and the Pallas kernels.
+
+```bash
+pip install -r requirements.txt
+pip install ".[test]"
+pytest
+```
+
+Run `pytest` from the repository root rather than `python -m pytest`. The latter puts
+the repository root on `sys.path`, so the local `kernels/` directory shadows the
+`kernels` package that `transformers` imports.
+
+CI runs the same suite on Python 3.11 and 3.12 for every pull request.
 
 ---
 

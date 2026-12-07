@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,32 +7,38 @@ name = "AutoXLA"
 version = "0.0.1.1"
 description = "Automatically optimize and prepare language models for TPU distributed training."
 authors = [{name = "Sebastian Gabarain"}]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 readme = "README.md"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: POSIX :: Linux",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
 dependencies = [
-    "transformers",
-    "zstandard",
-    "jsonlines",
-    "peft",
-    "wandb",
-    "bitsandbytes",
-    "accelerate",
-    "datasets",
-    "sentencepiece",
-    "langchain",
-    "torch~=2.8.0",
-    "torch_xla[tpu]~=2.8.0",
-    "torch_xla[pallas]",
-    "tensorflow-cpu",
+    "transformers>=5.26.0",
+    "zstandard>=0.26.0",
+    "jsonlines>=4.0.0",
+    "peft>=0.22.0",
+    "wandb>=0.31.3",
+    "bitsandbytes>=0.50.2",
+    "accelerate>=1.16.0",
+    "datasets>=5.2.0",
+    "sentencepiece>=0.2.3",
+    "langchain>=1.5.2",
+    "torch~=2.9.0",
+    "torch_xla[tpu]~=2.9.0",
+    "torch_xla[pallas]~=2.9.0",
+    "tensorflow-cpu>=2.22.0",
 ]
+
+[project.optional-dependencies]
+test = ["pytest>=9.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
 
 # The repository uses a flat-root layout: the repo root itself is the top-level
 # `AutoXLA` package (root __init__.py + utils.py), with subpackages under
