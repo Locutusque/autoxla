@@ -33,6 +33,13 @@ dependencies = [
     "tensorflow-cpu>=2.22.0",
 ]
 
+[project.optional-dependencies]
+test = ["pytest>=9.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
 # The repository uses a flat-root layout: the repo root itself is the top-level
 # `AutoXLA` package (root __init__.py + utils.py), with subpackages under
 # kernels/, models/, optim/, quantization/. Map the import name to the repo

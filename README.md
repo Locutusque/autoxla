@@ -260,6 +260,27 @@ Apply the quantize → shard → FSDPv2 pipeline to an already-instantiated `nn.
 
 ---
 
+## Running Tests
+
+The test suite runs on CPU, so no TPU is required: PyTorch/XLA uses 8 virtual CPU
+devices and the Pallas TPU kernels run in Pallas interpret mode. It covers loading,
+sharding, training steps, quantization, segmentation models, the attention wrappers
+(checked against Hugging Face eager attention) and the Pallas kernels.
+
+```bash
+pip install -r requirements.txt
+pip install ".[test]"
+pytest
+```
+
+Run `pytest` from the repository root rather than `python -m pytest`. The latter puts
+the repository root on `sys.path`, so the local `kernels/` directory shadows the
+`kernels` package that `transformers` imports.
+
+CI runs the same suite on Python 3.11 and 3.12 for every pull request.
+
+---
+
 ## License
 
 This repository is distributed under the apache-2.0 license.
