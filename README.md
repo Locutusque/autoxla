@@ -48,6 +48,9 @@ It extends the Hugging Face Transformers interface with TPU-aware features like 
 AutoXLA depends on **PyTorch/XLA** and **Transformers**.
 Ensure a TPU runtime is available before installation.
 
+AutoXLA targets **PyTorch 2.9 / PyTorch/XLA 2.9** and requires **Python 3.11 or 3.12**
+(the TPU runtime wheels used by PyTorch/XLA 2.9 are not published for Python 3.13+).
+
 ### Install from Source (Recommended)
 
 Installing from source ensures all TPU-specific dependencies, including PyTorch/XLA with the correct build links, are properly configured:
@@ -62,9 +65,9 @@ pip install -e .
 
 If you prefer to install from PyPI, you'll need to manually install PyTorch/XLA first:
 ```bash
-pip install torch~=2.8.0
-pip install torch_xla[tpu]~=2.8.0 --find-links=https://storage.googleapis.com/libtpu-releases/index.html --find-links=https://storage.googleapis.com/libtpu-wheels/index.html
-pip install torch_xla[pallas] --find-links=https://storage.googleapis.com/jax-releases/jax_nightly_releases.html --find-links=https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
+pip install torch~=2.9.0
+pip install torch_xla[tpu]~=2.9.0 --find-links=https://storage.googleapis.com/libtpu-releases/index.html --find-links=https://storage.googleapis.com/libtpu-wheels/index.html
+pip install torch_xla[pallas]~=2.9.0 --find-links=https://storage.googleapis.com/jax-releases/jax_nightly_releases.html --find-links=https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
 pip install autoxla
 ```
 
