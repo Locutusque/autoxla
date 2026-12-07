@@ -12,6 +12,7 @@ from transformers.models.qwen2.modeling_qwen2 import apply_rotary_pos_emb
 
 # Assuming XLA Flash Attention is available as defined
 from torch_xla.experimental.custom_kernel import flash_attention
+from .._compat import resolve_cache, update_cache, apply_qk_norm
 FLASH_ATTENTION_AVAILABLE = True
 _use_flash_attention = False
 
@@ -47,10 +48,13 @@ class XLAFlashAttentionWrapper(nn.Module):
         hidden_states: torch.Tensor,
         position_embeddings: Tuple[torch.Tensor, torch.Tensor],
         attention_mask: Optional[torch.Tensor] = None,
+        cache: Optional['Cache'] = None,
+        past_key_values: Optional['Cache'] = None,
         past_key_value: Optional['Cache'] = None,
         cache_position: Optional[torch.LongTensor] = None,
         **kwargs
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor], Optional[Tuple[torch.Tensor]]]:
+        cache = resolve_cache(cache, past_key_values, past_key_value)
         bsz, q_len, _ = hidden_states.size()
 
         # Compute Q, K, V
@@ -58,8 +62,12 @@ class XLAFlashAttentionWrapper(nn.Module):
         key_states = self.original_attention.k_proj(hidden_states)
         value_states = self.original_attention.v_proj(hidden_states)
 
-        query_states = query_states.view(bsz, q_len, self.num_heads, self.head_dim).transpose(1, 2)
-        key_states = key_states.view(bsz, q_len, self.num_kv_heads, self.head_dim).transpose(1, 2)
+        query_states = query_states.view(bsz, q_len, self.num_heads, self.head_dim)
+        key_states = key_states.view(bsz, q_len, self.num_kv_heads, self.head_dim)
+        # Models with per-head q/k RMSNorm (e.g. Qwen3) normalize before RoPE.
+        query_states, key_states = apply_qk_norm(self.original_attention, query_states, key_states)
+        query_states = query_states.transpose(1, 2)
+        key_states = key_states.transpose(1, 2)
         value_states = value_states.view(bsz, q_len, self.num_kv_heads, self.head_dim).transpose(1, 2)
 
         
@@ -67,11 +75,9 @@ class XLAFlashAttentionWrapper(nn.Module):
         query_states, key_states = self.rotatry_func(query_states, key_states, cos, sin)
 
         
-        if past_key_value is not None:
-            cache_kwargs = {"sin": sin, "cos": cos, "cache_position": cache_position}
-            key_states, value_states = past_key_value.update(
-                key_states, value_states, self.layer_idx, cache_kwargs
-            )
+        key_states, value_states = update_cache(
+            cache, key_states, value_states, self.layer_idx, sin, cos, cache_position
+        )
 
 
         if self.num_kv_groups > 1:
